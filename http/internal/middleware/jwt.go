@@ -3,6 +3,7 @@ package middleware
 import (
 	"http/internal/service"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -35,6 +36,12 @@ func JwtMiddleware() gin.HandlerFunc {
 			return
 		}
 
+		userID, err := strconv.ParseUint(claims.UserID, 10, 32)
+		if err != nil || userID == 0 {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid user identity"})
+			return
+		}
+		c.Set("userID", uint(userID))
 		c.Set("user", claims)
 		c.Next()
 	}
