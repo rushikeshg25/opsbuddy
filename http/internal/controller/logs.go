@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"http/internal/middleware"
 	"http/internal/service"
 	"log"
 	"net/http"
@@ -25,8 +26,8 @@ func NewLogsController(db *gorm.DB, api *gin.RouterGroup) *LogsController {
 	}
 
 	// Register routes
-	api.GET("/logs", l.getLogs)
-	api.GET("/products/:product_id/logs", l.getProductLogs)
+	api.GET("/logs", middleware.ProductOwner(db), l.getLogs)
+	api.GET("/products/:product_id/logs", middleware.ProductOwner(db), l.getProductLogs)
 
 	return l
 }

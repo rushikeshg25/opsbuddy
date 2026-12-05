@@ -47,14 +47,14 @@ func (s *ProductService) CreateProduct(product database.Product) (*database.Prod
 	return &product, nil
 }
 
-func (s *ProductService) GetProduct(productID string) (*database.Product, error) {
+func (s *ProductService) GetProduct(productID string, userID uint) (*database.Product, error) {
 	id, err := strconv.ParseUint(productID, 10, 32)
 	if err != nil {
 		return nil, errors.New("invalid product ID")
 	}
 
 	var product database.Product
-	if err := s.db.First(&product, uint(id)).Error; err != nil {
+	if err := s.db.Where("user_id = ?", userID).First(&product, uint(id)).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("product not found")
 		}
@@ -64,9 +64,9 @@ func (s *ProductService) GetProduct(productID string) (*database.Product, error)
 	return &product, nil
 }
 
-func (s *ProductService) GetAllProducts() ([]database.Product, error) {
+func (s *ProductService) GetAllProducts(userID uint) ([]database.Product, error) {
 	var products []database.Product
-	if err := s.db.Find(&products).Error; err != nil {
+	if err := s.db.Where("user_id = ?", userID).Find(&products).Error; err != nil {
 		return nil, err
 	}
 	return products, nil
@@ -80,14 +80,14 @@ func (s *ProductService) GetProductsByUser(userID uint) ([]database.Product, err
 	return products, nil
 }
 
-func (s *ProductService) UpdateProduct(productID string, updatedProduct database.Product) (*database.Product, error) {
+func (s *ProductService) UpdateProduct(productID string, userID uint, updatedProduct database.Product) (*database.Product, error) {
 	id, err := strconv.ParseUint(productID, 10, 32)
 	if err != nil {
 		return nil, errors.New("invalid product ID")
 	}
 
 	var product database.Product
-	if err := s.db.First(&product, uint(id)).Error; err != nil {
+	if err := s.db.Where("user_id = ?", userID).First(&product, uint(id)).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("product not found")
 		}
@@ -104,32 +104,32 @@ func (s *ProductService) UpdateProduct(productID string, updatedProduct database
 		"updated_at":  time.Now(),
 	}
 
-	if err := s.db.Model(&product).Updates(updates).Error; err != nil {
+	if err := s.db.Model(&product).Where("user_id = ?", userID).Updates(updates).Error; err != nil {
 		return nil, err
 	}
 
-	if err := s.db.First(&product, uint(id)).Error; err != nil {
+	if err := s.db.Where("user_id = ?", userID).First(&product, uint(id)).Error; err != nil {
 		return nil, err
 	}
 
 	return &product, nil
 }
 
-func (s *ProductService) DeleteProduct(productID string) error {
+func (s *ProductService) DeleteProduct(productID string, userID uint) error {
 	id, err := strconv.ParseUint(productID, 10, 32)
 	if err != nil {
 		return errors.New("invalid product ID")
 	}
 
 	var product database.Product
-	if err := s.db.First(&product, uint(id)).Error; err != nil {
+	if err := s.db.Where("user_id = ?", userID).First(&product, uint(id)).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return errors.New("product not found")
 		}
 		return err
 	}
 
-	if err := s.db.Delete(&product).Error; err != nil {
+	if err := s.db.Where("user_id = ?", userID).Delete(&product).Error; err != nil {
 		return err
 	}
 
@@ -143,11 +143,11 @@ func (s *ProductService) DeleteProductsByUser(userID uint) error {
 	return nil
 }
 
-func (s *ProductService) SearchProducts(query string) ([]database.Product, error) {
+func (s *ProductService) SearchProducts(query string, userID uint) ([]database.Product, error) {
 	var products []database.Product
 	searchQuery := "%" + query + "%"
 
-	if err := s.db.Where("name ILIKE ? OR description ILIKE ?", searchQuery, searchQuery).
+	if err := s.db.Where("user_id = ?", userID).Where("(name ILIKE ? OR description ILIKE ?)", searchQuery, searchQuery).
 		Find(&products).Error; err != nil {
 		return nil, err
 	}
@@ -155,9 +155,9 @@ func (s *ProductService) SearchProducts(query string) ([]database.Product, error
 	return products, nil
 }
 
-func (s *ProductService) GetProductCount() (int64, error) {
+func (s *ProductService) GetProductCount(userID uint) (int64, error) {
 	var count int64
-	if err := s.db.Model(&database.Product{}).Count(&count).Error; err != nil {
+	if err := s.db.Model(&database.Product{}).Where("user_id = ?", userID).Count(&count).Error; err != nil {
 		return 0, err
 	}
 	return count, nil

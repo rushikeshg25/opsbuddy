@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"http/internal/middleware"
 	"http/internal/service"
 	"log"
 	"net/http"
@@ -24,8 +25,8 @@ func NewAnalyticsController(db *gorm.DB, api *gin.RouterGroup) *AnalyticsControl
 		analyticsService: analyticsService,
 	}
 
-	api.GET("/analytics/uptime", a.getUptimeStats)
-	api.GET("/products/:product_id/uptime-stats", a.getProductUptimeStats)
+	api.GET("/analytics/uptime", middleware.ProductOwner(db), a.getUptimeStats)
+	api.GET("/products/:product_id/uptime-stats", middleware.ProductOwner(db), a.getProductUptimeStats)
 
 	return a
 }

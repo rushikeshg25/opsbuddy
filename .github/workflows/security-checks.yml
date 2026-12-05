@@ -1,0 +1,48 @@
+name: Security checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: opsbuddy_security_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      OPSBUDDY_TEST_DSN: host=127.0.0.1 port=5432 user=postgres password=postgres dbname=opsbuddy_security_test sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: '**/go.sum'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install and audit locked JavaScript dependencies
+        run: |
+          for part in ui sdk/node demo/working-app; do
+            (cd "$part" && bun install --frozen-lockfile && bun audit)
+          done
+          (cd sdk/node && npm audit)
+      - name: Test, typecheck, and build
+        run: bash scripts/check.sh
+      - name: Build standalone demo
+        run: cd demo/working-app && bun install --frozen-lockfile && bun run build

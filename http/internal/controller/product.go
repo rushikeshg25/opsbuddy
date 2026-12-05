@@ -36,7 +36,7 @@ func NewProductController(db *gorm.DB, api *gin.RouterGroup) *ProductController 
 }
 
 func (p *ProductController) getAllProducts(c *gin.Context) {
-	products, err := p.productService.GetAllProducts()
+	products, err := p.productService.GetAllProducts(c.GetUint("userID"))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "Failed to fetch products",
@@ -55,7 +55,7 @@ func (p *ProductController) getAllProducts(c *gin.Context) {
 func (p *ProductController) getProduct(c *gin.Context) {
 	productID := c.Param("product_id")
 
-	product, err := p.productService.GetProduct(productID)
+	product, err := p.productService.GetProduct(productID, c.GetUint("userID"))
 	if err != nil {
 		if err.Error() == "product not found" {
 			c.JSON(http.StatusNotFound, gin.H{
@@ -78,9 +78,13 @@ func (p *ProductController) getProduct(c *gin.Context) {
 }
 
 func (p *ProductController) createProduct(c *gin.Context) {
-	var product database.Product
+	var input struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+		HealthAPI   string `json:"health_api"`
+	}
 
-	if err := c.ShouldBindJSON(&product); err != nil {
+	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error":   "Invalid request body",
 			"message": err.Error(),
@@ -88,14 +92,11 @@ func (p *ProductController) createProduct(c *gin.Context) {
 		return
 	}
 
-	// Populate UserID from JWT claims set by middleware
-	if claimsVal, exists := c.Get("user"); exists {
-		if claims, ok := claimsVal.(*service.Claims); ok {
-			// claims.UserID is a string; convert to uint
-			if uid, err := strconv.ParseUint(claims.UserID, 10, 32); err == nil {
-				product.UserID = uint(uid)
-			}
-		}
+	product := database.Product{
+		Name:        input.Name,
+		Description: input.Description,
+		HealthAPI:   input.HealthAPI,
+		UserID:      c.GetUint("userID"),
 	}
 
 	createdProduct, err := p.productService.CreateProduct(product)
@@ -132,7 +133,7 @@ func (p *ProductController) updateProduct(c *gin.Context) {
 		return
 	}
 
-	product, err := p.productService.UpdateProduct(productID, updatedProduct)
+	product, err := p.productService.UpdateProduct(productID, c.GetUint("userID"), updatedProduct)
 	if err != nil {
 		if err.Error() == "product not found" {
 			c.JSON(http.StatusNotFound, gin.H{
@@ -157,7 +158,7 @@ func (p *ProductController) updateProduct(c *gin.Context) {
 func (p *ProductController) deleteProduct(c *gin.Context) {
 	productID := c.Param("product_id")
 
-	err := p.productService.DeleteProduct(productID)
+	err := p.productService.DeleteProduct(productID, c.GetUint("userID"))
 	if err != nil {
 		if err.Error() == "product not found" {
 			c.JSON(http.StatusNotFound, gin.H{
@@ -189,6 +190,10 @@ func (p *ProductController) getProductsByUser(c *gin.Context) {
 		return
 	}
 
+	if uint(userID) != c.GetUint("userID") {
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Access denied"})
+		return
+	}
 	products, err := p.productService.GetProductsByUser(uint(userID))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
@@ -215,7 +220,7 @@ func (p *ProductController) searchProducts(c *gin.Context) {
 		return
 	}
 
-	products, err := p.productService.SearchProducts(query)
+	products, err := p.productService.SearchProducts(query, c.GetUint("userID"))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "Search failed",
@@ -233,7 +238,7 @@ func (p *ProductController) searchProducts(c *gin.Context) {
 }
 
 func (p *ProductController) getProductCount(c *gin.Context) {
-	count, err := p.productService.GetProductCount()
+	count, err := p.productService.GetProductCount(c.GetUint("userID"))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "Failed to get product count",

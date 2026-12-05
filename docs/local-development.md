@@ -17,7 +17,7 @@ responses. Do not run that fixture API while running this stack: both use port 8
 Install these tools before starting:
 
 - Docker with Compose v2.20 or later, and a running Docker daemon.
-- Go 1.24.6 or later. Some modules require 1.24.6 even though the HTTP module uses 1.23.5.
+- Go 1.27.4 or later for the security-patched toolchain. Dependencies require at least Go 1.26.
 - Node.js 20.9 or later, Bun 1.1.24 or later, and Python 3.10 or later.
 - `curl`. A host PostgreSQL installation is not required; use `psql` inside the database container.
 
@@ -119,8 +119,8 @@ done
 ```
 
 Use the SDK built in `sdk/node`. The helper demo imports that build directly.
-The older `demo/working-app/package.json` names a different package from its source
-import, so it is not the default path for this runbook.
+The standalone `demo/working-app` also uses this local SDK. Build `sdk/node` before
+building the standalone demo.
 
 ## 4. Start infrastructure and initialize the database
 

@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"http/internal/middleware"
 	"http/internal/service"
 	"log"
 	"net/http"
@@ -24,7 +25,7 @@ func NewQuickFixesController(db *gorm.DB, api *gin.RouterGroup) *QuickFixesContr
 		quickFixesService: quickFixesService,
 	}
 
-	api.GET("/quick-fixes", q.getQuickFixes)
+	api.GET("/quick-fixes", middleware.ProductOwner(db), q.getQuickFixes)
 
 	return q
 }

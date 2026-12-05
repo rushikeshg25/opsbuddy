@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"http/internal/middleware"
 	"http/internal/service"
 	"log"
 	"net/http"
@@ -19,15 +20,15 @@ func NewDowntimeController(db *gorm.DB, api *gin.RouterGroup) *DowntimeControlle
 	if err != nil {
 		log.Fatalf("Failed to create downtime service: %v", err)
 	}
-	
+
 	d := &DowntimeController{
 		downtimeService: downtimeService,
 	}
-	
+
 	// Register routes
-	api.GET("/downtime", d.getDowntime)
-	api.GET("/products/:product_id/downtime", d.getProductDowntime)
-	
+	api.GET("/downtime", middleware.ProductOwner(db), d.getDowntime)
+	api.GET("/products/:product_id/downtime", middleware.ProductOwner(db), d.getProductDowntime)
+
 	return d
 }
 
