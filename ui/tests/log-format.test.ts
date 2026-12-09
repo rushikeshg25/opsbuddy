@@ -15,3 +15,19 @@ test("JSON primitives and non-string fields remain renderable", () => {
   for (const raw of ["null", "12", "[]", '{"message":{"nested":true}}'])
     assert.equal(typeof parseLog(raw).message, "string");
 });
+
+test("normalizes warning aliases, whitespace, and trace levels", () => {
+  assert.deepEqual(parseLog("[WARNING] retry"), {
+    level: "warn",
+    message: "retry",
+  });
+  assert.deepEqual(parseLog("[TRACE] packet"), {
+    level: "trace",
+    message: "packet",
+  });
+  assert.deepEqual(parseLog('{"level":" Warning ","message":"retry"}'), {
+    level: "warn",
+    message: "retry",
+  });
+  assert.equal(parseLog('{"level":"   ","message":"notice"}').level, "info");
+});

@@ -354,3 +354,13 @@ when this guide was added, so the full Docker startup and TimescaleDB conversion
 were not executed in that session. An agent should perform step 7 and report the
 results before claiming the whole stack works. Keep every service stopped when
 finishing a documentation-only task unless the user asks to leave it running.
+
+## Log explorer checks
+
+From `ui/`, run `bun run test`, `bunx tsc --noEmit`, and `bun run build` for the
+log parser, pagination, and frontend checks. In the real local stack, open a
+service's logs and test search, TRACE and WARN filters, reset, paging, and
+**Export visible JSON** at desktop and phone widths. Export contains only the
+currently visible page after filters, including log metadata; treat the file as
+service data. Loading/error states disable export and paging. These frontend
+checks alone do not verify log ingestion or backend persistence.

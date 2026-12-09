@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { LogsResponse } from "@/lib/types/api";
+import { logPagination } from "@/lib/log-pagination";
 import { parseLog } from "@/lib/log-format";
 import { Search, Terminal } from "lucide-react";
 import { Input } from "./ui/input";
@@ -35,7 +36,22 @@ export default function LogsPanel({
       ),
     [parsed, level, search],
   );
-  const pages = logs ? Math.max(1, Math.ceil(logs.total / logs.limit)) : 1;
+  const downloadVisible = () => {
+    const blob = new Blob([JSON.stringify(visible, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "opsbuddy-visible-logs.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const { pages, page } = logPagination(
+    logs?.total ?? 0,
+    logs?.limit ?? 0,
+    logs?.page ?? 1,
+  );
   return (
     <section className="panel overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b p-5">
@@ -65,12 +81,19 @@ export default function LogsPanel({
           onChange={(e) => setLevel(e.target.value)}
         >
           <option value="">All levels</option>
-          {["info", "warn", "error", "debug", "fatal"].map((l) => (
+          {["trace", "debug", "info", "warn", "error", "fatal"].map((l) => (
             <option key={l} value={l}>
               {l.toUpperCase()}
             </option>
           ))}
         </select>
+        <Button
+          variant="outline"
+          onClick={downloadVisible}
+          disabled={isLoading || !!error || !visible.length}
+        >
+          Export visible JSON
+        </Button>
         <Button
           variant="ghost"
           onClick={() => {
@@ -154,19 +177,19 @@ export default function LogsPanel({
             <Button
               size="sm"
               variant="outline"
-              disabled={logs.page <= 1}
-              onClick={() => onPageChange?.(logs.page - 1)}
+              disabled={isLoading || !!error || !onPageChange || page <= 1}
+              onClick={() => onPageChange?.(page - 1)}
             >
               Previous
             </Button>
             <span>
-              {logs.page} / {pages}
+              {page} / {pages}
             </span>
             <Button
               size="sm"
               variant="outline"
-              disabled={logs.page >= pages}
-              onClick={() => onPageChange?.(logs.page + 1)}
+              disabled={isLoading || !!error || !onPageChange || page >= pages}
+              onClick={() => onPageChange?.(page + 1)}
             >
               Next
             </Button>
