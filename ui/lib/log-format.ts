@@ -20,7 +20,9 @@ export function parseLog(raw: string): { level: string; message: string } {
   } catch {
     /* Plain text is a supported format. */
   }
-  const match = raw.match(/^\[(TRACE|INFO|WARN|WARNING|ERROR|DEBUG|FATAL)\]\s*([\s\S]*)$/i);
+  const match = raw.match(
+    /^\[(TRACE|INFO|WARN|WARNING|ERROR|DEBUG|FATAL)\]\s*([\s\S]*)$/i,
+  );
   return {
     level: match ? normalizeLevel(match[1]) : "info",
     message: match ? match[2] : raw,

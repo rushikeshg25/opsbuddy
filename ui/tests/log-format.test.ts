@@ -17,8 +17,17 @@ test("JSON primitives and non-string fields remain renderable", () => {
 });
 
 test("normalizes warning aliases, whitespace, and trace levels", () => {
-  assert.deepEqual(parseLog('[WARNING] retry'), {level:"warn",message:"retry"});
-  assert.deepEqual(parseLog('[TRACE] packet'), {level:"trace",message:"packet"});
-  assert.deepEqual(parseLog('{"level":" Warning ","message":"retry"}'), {level:"warn",message:"retry"});
+  assert.deepEqual(parseLog("[WARNING] retry"), {
+    level: "warn",
+    message: "retry",
+  });
+  assert.deepEqual(parseLog("[TRACE] packet"), {
+    level: "trace",
+    message: "packet",
+  });
+  assert.deepEqual(parseLog('{"level":" Warning ","message":"retry"}'), {
+    level: "warn",
+    message: "retry",
+  });
   assert.equal(parseLog('{"level":"   ","message":"notice"}').level, "info");
 });

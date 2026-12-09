@@ -36,7 +36,22 @@ export default function LogsPanel({
       ),
     [parsed, level, search],
   );
-  const {pages, page} = logPagination(logs?.total ?? 0, logs?.limit ?? 0, logs?.page ?? 1);
+  const downloadVisible = () => {
+    const blob = new Blob([JSON.stringify(visible, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "opsbuddy-visible-logs.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const { pages, page } = logPagination(
+    logs?.total ?? 0,
+    logs?.limit ?? 0,
+    logs?.page ?? 1,
+  );
   return (
     <section className="panel overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b p-5">
@@ -72,6 +87,13 @@ export default function LogsPanel({
             </option>
           ))}
         </select>
+        <Button
+          variant="outline"
+          onClick={downloadVisible}
+          disabled={isLoading || !!error || !visible.length}
+        >
+          Export visible JSON
+        </Button>
         <Button
           variant="ghost"
           onClick={() => {
