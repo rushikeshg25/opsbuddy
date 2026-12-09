@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { LogsResponse } from "@/lib/types/api";
+import { logPagination } from "@/lib/log-pagination";
 import { parseLog } from "@/lib/log-format";
 import { Search, Terminal } from "lucide-react";
 import { Input } from "./ui/input";
@@ -35,7 +36,7 @@ export default function LogsPanel({
       ),
     [parsed, level, search],
   );
-  const pages = logs ? Math.max(1, Math.ceil(logs.total / logs.limit)) : 1;
+  const {pages, page} = logPagination(logs?.total ?? 0, logs?.limit ?? 0, logs?.page ?? 1);
   return (
     <section className="panel overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b p-5">
@@ -154,19 +155,19 @@ export default function LogsPanel({
             <Button
               size="sm"
               variant="outline"
-              disabled={logs.page <= 1}
-              onClick={() => onPageChange?.(logs.page - 1)}
+              disabled={isLoading || !!error || !onPageChange || page <= 1}
+              onClick={() => onPageChange?.(page - 1)}
             >
               Previous
             </Button>
             <span>
-              {logs.page} / {pages}
+              {page} / {pages}
             </span>
             <Button
               size="sm"
               variant="outline"
-              disabled={logs.page >= pages}
-              onClick={() => onPageChange?.(logs.page + 1)}
+              disabled={isLoading || !!error || !onPageChange || page >= pages}
+              onClick={() => onPageChange?.(page + 1)}
             >
               Next
             </Button>
