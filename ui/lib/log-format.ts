@@ -1,3 +1,8 @@
+function normalizeLevel(level: string): string {
+  const normalized = level.trim().toLowerCase();
+  return normalized === "warning" ? "warn" : normalized || "info";
+}
+
 // Accept structured logs and the SDK's plain-text [LEVEL] format.
 export function parseLog(raw: string): { level: string; message: string } {
   try {
@@ -7,7 +12,7 @@ export function parseLog(raw: string): { level: string; message: string } {
       return {
         level:
           typeof fields.level === "string"
-            ? fields.level.toLowerCase()
+            ? normalizeLevel(fields.level)
             : "info",
         message: typeof fields.message === "string" ? fields.message : raw,
       };
@@ -15,9 +20,9 @@ export function parseLog(raw: string): { level: string; message: string } {
   } catch {
     /* Plain text is a supported format. */
   }
-  const match = raw.match(/^\[(INFO|WARN|ERROR|DEBUG|FATAL)\]\s*([\s\S]*)$/i);
+  const match = raw.match(/^\[(TRACE|INFO|WARN|WARNING|ERROR|DEBUG|FATAL)\]\s*([\s\S]*)$/i);
   return {
-    level: match ? match[1].toLowerCase() : "info",
+    level: match ? normalizeLevel(match[1]) : "info",
     message: match ? match[2] : raw,
   };
 }

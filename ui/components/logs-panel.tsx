@@ -65,7 +65,7 @@ export default function LogsPanel({
           onChange={(e) => setLevel(e.target.value)}
         >
           <option value="">All levels</option>
-          {["info", "warn", "error", "debug", "fatal"].map((l) => (
+          {["trace", "debug", "info", "warn", "error", "fatal"].map((l) => (
             <option key={l} value={l}>
               {l.toUpperCase()}
             </option>
