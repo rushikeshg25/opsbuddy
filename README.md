@@ -1,148 +1,162 @@
-# OpsBuddy
+<a name="opsbuddy"></a>
 
+<h1 align="center">
+  <img src="docs/opsbuddy.svg" width="100%" alt="OpsBuddy | Service health, logs and incident history">
+</h1>
 
-**OpsBuddy** is a comprehensive microservices monitoring platform that provides real-time health monitoring, intelligent log analysis, and automated incident response with Quickfixes. 
+<p align="center">
+  <a href="https://github.com/rushikeshg25/opsbuddy/actions/workflows/security-checks.yml"><img src="https://github.com/rushikeshg25/opsbuddy/actions/workflows/security-checks.yml/badge.svg?branch=main" alt="Security checks on main"></a>
+  <a href="http/go.mod"><img src="https://img.shields.io/badge/Go-1.27.5-007D9C" alt="Go toolchain 1.27.5"></a>
+  <a href="ui/package.json"><img src="https://img.shields.io/badge/Next.js-15-18181B" alt="Next.js 15"></a>
+  <a href="compose.local.yml"><img src="https://img.shields.io/badge/TimescaleDB-2.17-176B62" alt="Local TimescaleDB 2.17"></a>
+</p>
 
-## Run locally
+<p align="center">
+  <a href="#quickstart"><strong>Quickstart</strong></a> ·
+  <a href="#local-stack">Local stack</a> ·
+  <a href="#simulate-an-outage">Outage demo</a> ·
+  <a href="#nodejs-sdk">Node.js SDK</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#checks">Checks</a>
+</p>
 
-Follow [the agent-ready local setup guide](docs/local-development.md) to start the real stack, sign in without Google credentials, verify log ingestion, and stop every service. Only real AI analysis needs an external API key.
+**OpsBuddy** monitors HTTP endpoints and collects application logs. When a service goes down,
+open its incident history, inspect the logs around the failure and review suggested fixes.
+The dashboard shows uptime over the last 24 hours, 7 days and 30 days.
 
-## Architecture Overview
+## Quickstart
 
-OpsBuddy consists of several interconnected microservices:
+Explore the dashboard with sample data using Python 3.10+, Node.js 20.9+ and Bun 1.1.24+.
+This preview runs without Docker or credentials. For live health checks and log ingestion,
+skip to the [local stack](#local-stack).
 
-<img width="2691" height="1001" alt="image" src="https://github.com/user-attachments/assets/8ba09c36-7dbe-4897-bc5c-8004a685b844" />
+In the first terminal, clone the repository and start the [preview API](scripts/preview-api.py).
 
-
-## Features
-
-### Core Monitoring
-- **Real-time Health Checks**: Continuous monitoring of service endpoints
-- **Downtime Tracking**: Automatic detection and recording of service failures
-- **Log Aggregation**: Centralized log collection via gRPC SDK
-- **Performance Metrics**: Response time and availability monitoring
-
-### AI-Powered Analysis
-- **Intelligent Quick Fixes**: Gemini AI analyzes logs to suggest actionable solutions
-- **Pattern Recognition**: Identifies common failure patterns (DB timeouts, memory issues, etc.)
-- **Context-Aware Suggestions**: Uses service descriptions for targeted recommendations
-
-### Alerting & Notifications
-- **Email Notifications**: Instant alerts for service down/up events
-- **Rich Analysis**: Includes AI-generated summaries and quick fixes
-- **Customizable Templates**: Professional email formatting with actionable insights
-
-### Developer Experience
-- **Multi-language SDKs**: TypeScript/Node.js and Go SDK support
-- **Easy Integration**: Simple gRPC-based log ingestion
-- **Demo Applications**: Working and failing apps for testing
-
-## 📁 Project Structure
-
-```
-opsbuddy/
-├── demo/                         # Demo application
-│   ├── working-app/              # Healthy service example
-│   └── failing-app/              # Failing service example
-├── sdk/                          # Client SDKs
-│   ├── nodejs/                   # TypeScript/Node.js SDK
-│   └── go/                       # Go SDK
-├── services/
-│   ├── ping-service/             # Health monitoring service
-│   ├── notification-service/     # AI analysis & alerts
-│   ├── log-consumer-service/     # Log processing
-│   ├── log-ingestion-service/    # gRPC log ingestion
-│   └── http/                     # REST API service
-├── ui/                           # Frontend dashboard
-├── scripts/                      # Install Postgres extensions and creation Kafka topics
-├── docker-compose.yml            # Infrastructure setup
-└── README.md                    
+```sh
+git clone https://github.com/rushikeshg25/opsbuddy.git
+cd opsbuddy
+python3 scripts/preview-api.py
 ```
 
+In a second terminal, start from the repository root.
 
+```sh
+cd ui
+bun install --frozen-lockfile
+NEXT_PUBLIC_API_URL=http://localhost:8080 bun run dev --hostname 127.0.0.1 --port 3100
+```
 
+Open [localhost:3100/services](http://localhost:3100/services) and choose **Event pipeline**.
 
-## SDK Integration
+1. Open **Incidents** to see the ongoing outage.
+2. In **Logs**, select **ERROR** and search for `timeout`. **Export visible JSON** saves the matching rows on the current page.
+3. Open **Quick fixes** to review the sample connection pool suggestion.
 
-### Node.js/TypeScript
-```typescript
-import { OpsBuddySDK } from 'opsbuddy-sdk';
+Stop both processes with Ctrl+C. The preview keeps changes in memory and shares port 8080 with the full API.
+
+## Local stack
+
+Follow the [local development guide](docs/local-development.md) in order. It uses
+[compose.local.yml](compose.local.yml) for TimescaleDB, Redis, Kafka and Kafka UI.
+The Go services, Next.js dashboard and monitored demo run on your machine.
+
+| Step | What to do |
+| --- | --- |
+| [Prepare the checkout](docs/local-development.md#1-check-prerequisites) | Check tools and ports, generate the ignored `.local/` files, then build the SDK and Go services. |
+| [Initialize storage](docs/local-development.md#4-start-infrastructure-and-initialize-the-database) | Start Compose, enable extensions, seed the database, convert the log table and create Kafka topics. |
+| [Start the applications](docs/local-development.md#5-start-the-applications) | Start the monitored demo before the ping worker to avoid a false incident. |
+| [Sign in](docs/local-development.md#6-sign-in-without-google-credentials) | Use the helper's one-time URL. It opens the seeded account at `localhost:3000/services`. |
+
+Use a trusted workstation. The Go HTTP and gRPC servers listen on all interfaces.
+The default local setup logs email as `MOCK EMAIL` and uses mock analysis. To send service context
+and recent logs to Gemini, configure `GEMINI_API_KEY` in the ignored `.local/ai.env` and restart the notification worker.
+
+## Simulate an outage
+
+With the full stack running, open **API Gateway Service** and check **Logs**.
+The [local demo](scripts/local-demo.mjs) sends `Local demo request completed` every five seconds.
+Look for a recent timestamp to distinguish live traffic from seeded history.
+
+```sh
+curl --fail http://localhost:8080/health
+curl --fail http://127.0.0.1:3500/health
+curl --fail -X POST http://127.0.0.1:3500/fail
+```
+
+The demo now returns HTTP 503 on `/health` and logs `Local demo dependency unavailable`.
+Wait about 30 to 60 seconds, then refresh **Incidents**. Both seeded services share the health endpoint,
+so both can report the outage. Only **API Gateway Service** receives the demo logs.
+
+Check the notification worker output and **Quick fixes**. Suggestions are advisory.
+The worker can miss an incident if it processes the notification before the database transaction commits.
+
+```sh
+curl --fail -X POST http://127.0.0.1:3500/recover
+```
+
+After the next successful check, refresh the incident to see its end time.
+Continue with the SDK example or [shut down the stack](docs/local-development.md#8-stop-everything-without-deleting-data).
+Stop the ping worker first to avoid recording shutdown as another outage.
+
+## Node.js SDK
+
+To send one message to the running local stack, use the SDK build and `.local/demo.env`
+from the setup guide. Run this example in Bash from the repository root.
+
+```bash
+(
+  source .local/demo.env || exit 1
+  node --input-type=module <<'JS'
+import { OpsBuddySDK } from './sdk/node/dist/index.mjs'
 
 const sdk = new OpsBuddySDK({
-  serviceId: "my-service",
-  authToken: "your-token",
-  grpcEndpoint: "localhost:50051"
-});
+  serviceId: process.env.OPSBUDDY_SERVICE_ID,
+  authToken: process.env.OPSBUDDY_AUTH_TOKEN,
+  grpcEndpoint: 'localhost:50051'
+})
 
-sdk.startIntercepting(); // Auto-capture console logs
-```
-### Go
-```Work in progress```
-
-## Alerting
-
-### Email Notifications
-- **Service Down**: Immediate alerts with AI analysis and quick fixes
-- **Service Recovery**: Confirmation with downtime duration
-
-### Notification Flow
-1. Ping service detects failure → Creates downtime record
-2. Kafka event triggers notification service  
-3. AI analyzes last 20 logs + service context
-4. Email sent with summary + prioritized quick fixes
-
-## Performance
-
-### Optimizations
-- **Batch Log Processing**: Handles high-volume log ingestion
-- **Connection Pooling**: Optimized database connections  
-- **Async Processing**: Non-blocking notification handling
-- **Graceful Degradation**: Continues operation during component failures
-
-### Scalability
-- **Horizontal Scaling**: Stateless services support multiple instances
-- **Kafka Partitioning**: Distributes load across consumers
-- **TimescaleDB**: Optimized for time-series data at scale
-
-
-## Proto Generation
-
-Nodejs Proto generation
-
-```bash
-#in /sdk
-protoc \
-  --plugin=./nodejs/node_modules/.bin/protoc-gen-ts_proto \
-  --ts_proto_out=./nodejs/src/proto \
-  --ts_proto_opt=esModuleInterop=true,outputServices=grpc-js \
-  -I ./proto \
-  ./proto/ingestion.proto
+try {
+  await sdk.ingestLog('Checkout request completed', 'INFO')
+} finally {
+  await sdk.close()
+}
+JS
+)
 ```
 
-Go Proto generation
+Search for `Checkout request completed` in **API Gateway Service** logs.
+For another service, use its ID and token from **SDK setup**. Keep tokens out of source control.
 
-```bash
-# in /sdk/go
-protoc --plugin=protoc-gen-ts=./node_modules/.bin/protoc-gen-ts --js_out=import_style=commonjs,binary:../ts --ts_out=../ts --proto_path=../proto ../proto/ingestion.proto
+For automatic console capture, call `sdk.startIntercepting()` when the app starts and
+`await sdk.close()` at shutdown. The [Node.js client](sdk/node/src/index.ts) batches captured logs
+in groups of 100 or every five seconds. Its default queue holds 10,000 records.
+Use `sdk.getDroppedLogCount()` to check for overflow.
+
+## Architecture
+
+| Component | Responsibility |
+| --- | --- |
+| [Dashboard](ui) and [HTTP API](http) | Display services, uptime, incidents, logs and suggestions for the signed-in user. |
+| [Ping worker](ping-service) | Send HTTP GET requests, mark a service down after three failed checks and record recovery on HTTP 200. |
+| [Log ingestion](log-ingestion-service) | Validate the service ID and token, use Redis for caching and rate limits, then publish gRPC batches to Kafka's `logs` topic. |
+| [Log consumer](log-consumer-service) | Write batches to TimescaleDB before committing Kafka offsets. A replay can duplicate a saved batch. |
+| [Notification worker](notification-service) | Consume `notifications` events, analyze up to 20 logs preceding a failure and prepare outage or recovery emails. |
+
+The [gRPC contract](sdk/proto/ingestion.proto) defines the log batch format.
+The [Go package](sdk/go/proto) contains generated bindings.
+
+## Checks
+
+Install the locked frontend and SDK dependencies, then run the [repository checks](scripts/check.sh).
+
+```sh
+(cd ui && bun install --frozen-lockfile)
+(cd sdk/node && bun install --frozen-lockfile)
+bash scripts/check.sh
 ```
 
-## V1 Architecture
+The script runs Go tests, the ping worker race detector, SDK and UI tests, type checks and builds.
+Set `OPSBUDDY_TEST_DSN` to a disposable PostgreSQL 14+ database to include integration tests.
+For end-to-end verification, follow the [live ingestion checks](docs/local-development.md#7-verify-the-full-path).
 
-<img width="1188" height="591" alt="image" src="https://github.com/user-attachments/assets/66fb4597-e8b2-4162-af7e-3900def2a591" />
-
-## Performance and interface update
-
-The `perf/optimized-ui` branch contains ten performance commits followed by ten UI commits.
-Open [the interactive report](docs/optimization-explainer.html) locally for measured results, the commit sequence, and validation limits.
-
-Install dependencies with `bun install` in `ui` and `sdk/node`. Run `scripts/check.sh` from the repository root to check the Go modules, SDK, and UI. PostgreSQL integration tests run when `OPSBUDDY_TEST_DSN` points to a disposable PostgreSQL 14+ database; otherwise those tests skip.
-
-Apply `migrations/001_read_path_indexes.sql` after the schema exists. Schedule this migration off-peak because TimescaleDB index creation can block writes. Run representative load tests before deployment; the local measurements are not production throughput guarantees.
-
-For a UI-only preview without infrastructure:
-
-1. Run `python3 scripts/preview-api.py` from the repository root. This serves synthetic data on port 8080 and stores nothing permanently.
-2. Run `bun run dev --port 3100` in `ui` and open `http://localhost:3100`.
-3. Stop the fixture API before starting the real API. Do not expose the fixture server publicly.
-
-Set `NEXT_PUBLIC_API_URL` to your real API origin for other environments. Kafka delivery remains at least once; replay can duplicate a persisted batch. The SDK buffers up to 10,000 captured records by default and counts records dropped when the queue is full.
+[Performance report](docs/optimization-explainer.html) · [Troubleshooting](docs/local-development.md#troubleshooting) · [Previous README](README-v1.md)
